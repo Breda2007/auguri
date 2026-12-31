@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Stappa lo Spumante — Buon 2027!</title>
+  <title>Auguri Buon 2027!</title>
+  <meta name="description" content="Tocca qui sotto per stappare lo spumante e scoprire il nostro augurio per il 2027! 🍾✨">
+  <meta name="theme-color" content="#0e1a36">
+
+  <!-- Tag Open Graph per l'anteprima con immagine su WhatsApp -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="🍾 Auguri Buon 2027!">
+  <meta property="og:description" content="Tocca qui sotto per stappare lo spumante e brindare insieme al nuovo anno! ✨">
+  <meta property="og:image" content="https://placehold.co/1200x630/0e1a36/f3d27a/png?text=Auguri+Buon+2027!">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
   <style>
     /* =========================================
        VARIABILI E RESET MOBILE-FIRST
@@ -1331,8 +1343,8 @@
         linkPreview.select();
       });
 
-      // Fallback sicuro per la copia negli appunti
-      function fallbackCopyText(text) {
+      // Copia sicura negli appunti tramite execCommand (compatibile anche in iFrame)
+      function copyTextToClipboard(text) {
         const tempInput = document.createElement('textarea');
         tempInput.value = text;
         tempInput.setAttribute('readonly', '');
@@ -1351,22 +1363,11 @@
         return copied;
       }
 
-      // Copia negli appunti con Clipboard API + fallback execCommand
       btnCopy.addEventListener('click', () => {
         const urlToCopy = buildShareUrl();
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(urlToCopy).then(() => {
-            copyFeedback.textContent = 'Link copiato! ✓';
-          }).catch(() => {
-            copyFeedback.textContent = fallbackCopyText(urlToCopy)
-              ? 'Link copiato! ✓'
-              : 'Tocca il link qui sopra per copiarlo.';
-          });
-        } else {
-          copyFeedback.textContent = fallbackCopyText(urlToCopy)
-            ? 'Link copiato! ✓'
-            : 'Tocca il link qui sopra per copiarlo.';
-        }
+        copyFeedback.textContent = copyTextToClipboard(urlToCopy)
+          ? 'Link copiato! ✓'
+          : 'Tocca il link qui sopra per copiarlo.';
       });
 
       /* =========================================
