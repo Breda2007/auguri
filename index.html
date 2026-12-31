@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Stappa lo Spumante — Buon 2027!</title>
+  <style>
+    /* =========================================
+       VARIABILI E RESET MOBILE-FIRST
+       ========================================= */
+    :root {
+      --bg-deep: #060b19;
+      --bg-mid: #0e1a36;
+      --gold-light: #fff3c4;
+      --gold-main: #e6be6a;
+      --gold-dark: #b38728;
+      --champagne: #f7e7ce;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --glass-bg: rgba(14, 24, 50, 0.78);
+      --glass-border: rgba(230, 190, 106, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #162852 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =========================================
+       CANVAS DI SFONDO (STELLE, BOKEH, FUOCHI)
+       ========================================= */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       PULSANTE AUDIO IN ALTO A DESTRA
+       ========================================= */
+    .audio-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 40;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(10, 18, 40, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--gold-light);
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .audio-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* =========================================
+       CONTENITORE PRINCIPALE DEL GIOCO
+       ========================================= */
+    .game-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 20px 28px;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .game-wrapper.faded {
+      opacity: 0.15;
+      pointer-events: none;
+    }
+
+    /* Intestazione */
+    .header {
+      text-align: center;
+      max-width: 420px;
+      margin-top: 10px;
+      pointer-events: none;
+    }
+
+    .badge-year {
+      display: inline-block;
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold-main);
+      border: 1px solid rgba(230, 190, 106, 0.4);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(230, 190, 106, 0.08);
+    }
+
+    .header h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.5rem, 5.5vw, 2.2rem);
+      font-weight: 700;
+      line-height: 1.2;
+      background: linear-gradient(180deg, #ffffff 0%, var(--gold-light) 55%, var(--gold-main) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 20px rgba(230, 190, 106, 0.25);
+    }
+
+    .header p {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    /* Area interattiva della bottiglia */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Alone dorato dietro la bottiglia */
+    .bottle-glow {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(230, 190, 106, 0.28) 0%, rgba(230, 190, 106, 0) 70%);
+      pointer-events: none;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .bottle-container {
+      position: relative;
+      width: clamp(150px, 42vw, 190px);
+      height: clamp(300px, 50dvh, 390px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: bottom center;
+      will-change: transform;
+    }
+
+    #bottle-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Animazione tappo che schizza via */
+    #cork-group {
+      transform-origin: 100px 55px;
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.85s ease;
+    }
+
+    #cork-group.popped {
+      transform: translate(28px, -420px) rotate(42deg) scale(0.85);
+      opacity: 0;
+    }
+
+    /* Spruzzo di schiuma SVG */
+    #foam-spray {
+      opacity: 0;
+      transform-origin: 100px 68px;
+      transform: scale(0.2);
+      transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.4s ease;
+    }
+
+    #foam-spray.active {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    /* Hint pulsante "Tocca qui!" */
+    .tap-hint {
+      position: absolute;
+      bottom: 8%;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(230, 190, 106, 0.16);
+      border: 1px solid rgba(230, 190, 106, 0.45);
+      color: var(--gold-light);
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      animation: pulseHint 1.4s infinite ease-in-out;
+      transition: opacity 0.3s ease;
+    }
+
+    .tap-hint.hidden {
+      opacity: 0;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    /* =========================================
+       INDICATORE DI PRESSIONE
+       ========================================= */
+    .meter-box {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(10, 18, 40, 0.6);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 14px 18px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    .meter-status {
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .meter-percent {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--gold-main);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b38728 0%, #f5d376 50%, #fff6d6 100%);
+      box-shadow: 0 0 14px rgba(245, 211, 118, 0.75);
+      transition: width 0.08s linear;
+    }
+
+    /* =========================================
+       CARD FINALE DI AUGURI
+       ========================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--glass-bg);
+      border: 1px solid rgba(230, 190, 106, 0.5);
+      border-radius: 26px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      transform: translateY(28px) scale(0.95);
+      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .overlay.visible .card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card-emoji {
+      font-size: 2.6rem;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .card h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.75rem, 6.5vw, 2.35rem);
+      line-height: 1.15;
+      background: linear-gradient(180deg, #ffffff 0%, var(--gold-light) 50%, var(--gold-main) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .card-wish {
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: var(--text-main);
+      margin-bottom: 18px;
+    }
+
+    .fortune-box {
+      background: rgba(230, 190, 106, 0.1);
+      border: 1px dashed rgba(230, 190, 106, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .fortune-label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--gold-main);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .fortune-text {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--gold-light);
+      font-style: italic;
+    }
+
+    .card-signature {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1rem;
+      color: var(--gold-main);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f3d27a 0%, #d4a13e 100%);
+      color: #0b132b;
+      box-shadow: 0 8px 20px rgba(212, 161, 62, 0.35);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-light);
+      border: 1px solid rgba(230, 190, 106, 0.4);
+    }
+
+    .btn-whatsapp {
+      background: #25D366;
+      color: #052e16;
+      box-shadow: 0 8px 20px rgba(37, 211, 102, 0.28);
+    }
+
+    /* =========================================
+       MODALE "INVIA A UN AMICO"
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(3, 6, 16, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: #0d1730;
+      border: 1px solid rgba(230, 190, 106, 0.45);
+      border-radius: 22px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.25rem;
+      color: var(--gold-light);
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(230, 190, 106, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 0.95rem;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .form-group input:focus {
+      border-color: var(--gold-main);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .link-preview {
+      width: 100%;
+      margin: 14px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(230, 190, 106, 0.3);
+      font-size: 0.82rem;
+      color: var(--gold-light);
+      outline: none;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+
+    .link-preview:focus {
+      border-color: var(--gold-main);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .copy-feedback {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #4ade80;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas full-screen per stelle, bokeh, bollicine al tocco, coriandoli e fuochi d'artificio -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Pulsante Audio -->
+  <button id="audio-toggle" class="audio-btn" aria-label="Attiva o disattiva audio" title="Audio">
+    🔊
+  </button>
+
+  <!-- Schermata principale di gioco -->
+  <main id="game-wrapper" class="game-wrapper">
+    <header class="header">
+      <div class="badge-year">Capodanno 2027</div>
+      <h1 id="intro-title">Pronto a brindare al nuovo anno?</h1>
+      <p id="intro-subtitle">Tocca velocemente la bottiglia per stappare lo spumante!</p>
+    </header>
+
+    <!-- Area centrale cliccabile/toccabile -->
+    <section id="tap-stage" class="stage" aria-label="Tocca per agitare la bottiglia">
+      <div id="bottle-glow" class="bottle-glow"></div>
+
+      <div id="bottle-container" class="bottle-container">
+        <!-- Illustrazione SVG dettagliata della bottiglia di spumante -->
+        <svg id="bottle-svg" viewBox="0 0 200 420" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Gradiente vetro verde smeraldo scuro -->
+            <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#072216"/>
+              <stop offset="22%" stop-color="#114b32"/>
+              <stop offset="48%" stop-color="#1c6e49"/>
+              <stop offset="78%" stop-color="#0c3724"/>
+              <stop offset="100%" stop-color="#051a11"/>
+            </linearGradient>
+
+            <!-- Gradiente capsula dorata -->
+            <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#8c6419"/>
+              <stop offset="30%" stop-color="#f3d47c"/>
+              <stop offset="55%" stop-color="#fff4cc"/>
+              <stop offset="80%" stop-color="#cfa03e"/>
+              <stop offset="100%" stop-color="#785312"/>
+            </linearGradient>
+
+            <!-- Gradiente tappo in sughero -->
+            <linearGradient id="corkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#9e6d3b"/>
+              <stop offset="40%" stop-color="#d8a872"/>
+              <stop offset="75%" stop-color="#b9834c"/>
+              <stop offset="100%" stop-color="#7d5228"/>
+            </linearGradient>
+
+            <!-- Gradiente etichetta champagne -->
+            <linearGradient id="labelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fffaf0"/>
+              <stop offset="60%" stop-color="#f5e6c8"/>
+              <stop offset="100%" stop-color="#e2c792"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Spruzzo di schiuma (appare al 100%) -->
+          <g id="foam-spray">
+            <path d="M100 68 Q82 18 55 5 Q85 28 92 68 Z" fill="#fffdf5" opacity="0.92"/>
+            <path d="M100 68 Q100 5 100 -18 Q108 15 106 68 Z" fill="#fff7dc" opacity="0.95"/>
+            <path d="M100 68 Q118 18 148 8 Q116 32 108 68 Z" fill="#fffdf5" opacity="0.92"/>
+            <circle cx="72" cy="18" r="8" fill="#ffffff" opacity="0.9"/>
+            <circle cx="128" cy="22" r="7" fill="#fff6d6" opacity="0.9"/>
+            <circle cx="100" cy="-6" r="10" fill="#ffffff" opacity="0.95"/>
+            <circle cx="86" cy="40" r="6" fill="#fffdf5" opacity="0.85"/>
+            <circle cx="115" cy="38" r="6" fill="#fffdf5" opacity="0.85"/>
+          </g>
+
+          <!-- Tappo separato pronto a saltare -->
+          <g id="cork-group">
+            <!-- Base del tappo -->
+            <path d="M84 56 L86 72 L114 72 L116 56 Z" fill="url(#corkGrad)"/>
+            <!-- Testa a fungo del tappo -->
+            <path d="M80 38 C80 26, 120 26, 120 38 L117 56 L83 56 Z" fill="url(#corkGrad)"/>
+            <!-- Gabbietta metallica dorata -->
+            <path d="M81 42 Q100 48 119 42" stroke="#f5d376" stroke-width="2" fill="none"/>
+            <path d="M83 54 Q100 58 117 54" stroke="#d4a13e" stroke-width="2" fill="none"/>
+            <line x1="91" y1="31" x2="88" y2="56" stroke="#f5d376" stroke-width="1.5"/>
+            <line x1="109" y1="31" x2="112" y2="56" stroke="#f5d376" stroke-width="1.5"/>
+          </g>
+
+          <!-- Corpo della bottiglia -->
+          <path d="M84 70 L116 70 L122 145 C124 168, 152 185, 154 225 L154 388 C154 402, 142 408, 100 408 C58 408, 46 402, 46 388 L46 225 C48 185, 76 168, 78 145 Z" fill="url(#glassGrad)" stroke="#072115" stroke-width="1.5"/>
+
+          <!-- Capsula dorata sul collo -->
+          <path d="M83 68 L117 68 L122 142 C110 148, 90 148, 78 142 Z" fill="url(#goldFoil)"/>
+          <!-- Anello del collo -->
+          <rect x="81" y="66" width="38" height="9" rx="4" fill="url(#goldFoil)"/>
+          <!-- Fascetta decorativa -->
+          <path d="M79 134 Q100 140 121 134 L122 143 Q100 149 78 143 Z" fill="#9c1c28" opacity="0.9"/>
+
+          <!-- Etichetta principale "Famiglia Botteghi 2027" -->
+          <g>
+            <rect x="56" y="232" width="88" height="106" rx="8" fill="url(#labelGrad)" stroke="#cfa03e" stroke-width="2.5"/>
+            <rect x="61" y="237" width="78" height="96" rx="5" fill="none" stroke="#b38728" stroke-width="1" stroke-dasharray="3 2"/>
+
+            <!-- Stelletta decorativa -->
+            <text x="100" y="252" text-anchor="middle" fill="#b38728" font-size="9">✦ ✦ ✦</text>
+
+            <!-- Scritta Famiglia Botteghi -->
+            <text x="100" y="268" text-anchor="middle" fill="#5c4523" font-family="Georgia, serif" font-style="italic" font-size="11" font-weight="bold">Famiglia</text>
+            <text x="100" y="284" text-anchor="middle" fill="#2c1e0f" font-family="Georgia, serif" font-size="14.5" font-weight="bold" letter-spacing="0.3">Botteghi</text>
+
+            <!-- Linea divisoria sottile -->
+            <line x1="74" y1="291" x2="126" y2="291" stroke="#cfa03e" stroke-width="0.9"/>
+
+            <!-- Anno 2027 -->
+            <text x="100" y="314" text-anchor="middle" fill="#8f6314" font-family="Georgia, serif" font-size="23" font-weight="bold" letter-spacing="1">2027</text>
+
+            <!-- Sottotitolo -->
+            <text x="100" y="327" text-anchor="middle" fill="#5c4523" font-size="6.8" letter-spacing="1.8" font-weight="bold">GRAN RISERVA</text>
+          </g>
+        </svg>
+      </div>
+
+      <div id="tap-hint" class="tap-hint">👆 Tocca veloce!</div>
+    </section>
+
+    <!-- Barra di pressione -->
+    <footer class="meter-box">
+      <div class="meter-header">
+        <span id="meter-status" class="meter-status">Pronto a stappare...</span>
+        <span id="meter-percent" class="meter-percent">0%</span>
+      </div>
+      <div class="meter-track">
+        <div id="meter-fill" class="meter-fill"></div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Card Finale degli Auguri -->
+  <div id="finale-overlay" class="overlay" aria-hidden="true">
+    <article class="card">
+      <span class="card-emoji">🥂✨</span>
+      <h2 id="finale-title">Buon 2027!</h2>
+      <p id="finale-wish" class="card-wish">
+        Che questo nuovo anno sia frizzante come le bollicine, pieno di sorrisi autentici, belle sorprese e momenti indimenticabili da brindare insieme.
+      </p>
+
+      <div class="fortune-box">
+        <span class="fortune-label">✨ Il tuo buon auspicio per il 2027</span>
+        <p id="fortune-text" class="fortune-text"></p>
+      </div>
+
+      <p id="finale-signature" class="card-signature"></p>
+
+      <div class="card-actions">
+        <button id="btn-replay" class="btn btn-primary">Stappa di nuovo 🍾</button>
+        <button id="btn-share-open" class="btn btn-secondary">Invia a un amico 🔗</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Modale per creare link personalizzato -->
+  <div id="share-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title">Crea auguri personalizzati</h3>
+        <button id="modal-close" class="modal-close" aria-label="Chiudi">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label for="input-nome">Nome del destinatario (opzionale)</label>
+        <input id="input-nome" type="text" placeholder="Es. Marco" maxlength="40" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label for="input-da">Mittente / firma (opzionale)</label>
+        <input id="input-da" type="text" placeholder="Es. Famiglia Botteghi" maxlength="40" autocomplete="off">
+      </div>
+
+      <input id="link-preview" class="link-preview" type="text" readonly aria-label="Link generato">
+
+      <div class="modal-actions">
+        <a id="btn-whatsapp" class="btn btn-whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Condividi su WhatsApp 💬</a>
+        <button id="btn-copy" class="btn btn-secondary">Copia link 📋</button>
+      </div>
+      <div id="copy-feedback" class="copy-feedback"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         1. PARAMETRI URL DINAMICI (?nome= & ?da=)
+         ========================================= */
+      const params = new URLSearchParams(window.location.search);
+      const rawNome = (params.get('nome') || '').trim();
+      const rawDa = (params.get('da') || '').trim();
+      const defaultSender = 'Famiglia Botteghi';
+
+      const introTitle = document.getElementById('intro-title');
+      const finaleTitle = document.getElementById('finale-title');
+      const finaleSignature = document.getElementById('finale-signature');
+
+      if (rawNome) {
+        introTitle.textContent = `Ciao ${rawNome}, pronto a brindare?`;
+        finaleTitle.textContent = `Buon 2027, ${rawNome}!`;
+      } else {
+        introTitle.textContent = 'Pronto a brindare al nuovo anno?';
+        finaleTitle.textContent = 'Buon 2027!';
+      }
+
+      // Firma personalizzata (default: Famiglia Botteghi)
+      const senderName = rawDa || defaultSender;
+      finaleSignature.textContent = `— Con affetto, ${senderName}`;
+      finaleSignature.style.display = 'block';
+
+      /* =========================================
+         2. LISTA BUONI AUSPICI PER IL 2027
+         ========================================= */
+      const fortunes = [
+        'Quest’anno troverai sempre parcheggio al primo colpo e la luce verde ai semafori.',
+        'Un viaggio inaspettato ti regalerà uno dei ricordi più belli di sempre.',
+        'Le piccole cose che rimandi da tempo si sbloccheranno con una facilità sorprendente.',
+        'Incontrerai persone nuove che ti faranno ridere fino alle lacrime.',
+        'Il 2027 porterà la risposta giusta esattamente nel momento in cui smetterai di cercarla.',
+        'Avrai più tempo per ciò che ami e molta meno pazienza per ciò che non ti serve.',
+        'Un progetto che tieni nel cassetto finalmente prenderà il volo.',
+        'Quest’anno i tuoi brindisi saranno tanti, spontanei e sempre con la compagnia giusta.',
+        'Arriverà una bella notizia che ti farà iniziare una settimana con il sorriso.',
+        'Energia alta, zero ansie inutili e almeno una serata memorabile al mese!'
+      ];
+
+      function pickRandomFortune() {
+        const idx = Math.floor(Math.random() * fortunes.length);
+        document.getElementById('fortune-text').textContent = fortunes[idx];
+      }
+
+      /* =========================================
+         3. AUDIO SINTETIZZATO CON WEB AUDIO API
+         ========================================= */
+      let audioCtx = null;
+      let audioEnabled = true;
+      const audioToggleBtn = document.getElementById('audio-toggle');
+
+      function ensureAudioCtx() {
+        if (!audioEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Suono leggero di bollicine/pressione ad ogni tap
+      function playTapSound(pressureRatio) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          const baseFreq = 260 + pressureRatio * 420;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.065);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } catch (e) {}
+      }
+
+      // Suono realistico del "POP!" del tappo + frizzio + accordo festoso
+      function playPopAndFanfare() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+
+          // 1. Il "POP!" del tappo (sweep rapido di frequenza)
+          const popOsc = ctx.createOscillator();
+          const popGain = ctx.createGain();
+          popOsc.type = 'triangle';
+          popOsc.frequency.setValueAtTime(160, now);
+          popOsc.frequency.exponentialRampToValueAtTime(920, now + 0.045);
+          popOsc.frequency.exponentialRampToValueAtTime(120, now + 0.11);
+
+          popGain.gain.setValueAtTime(0.001, now);
+          popGain.gain.linearRampToValueAtTime(0.55, now + 0.012);
+          popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          popOsc.connect(popGain);
+          popGain.connect(ctx.destination);
+          popOsc.start(now);
+          popOsc.stop(now + 0.14);
+
+          // 2. Rumore bianco filtrato per lo spruzzo di schiuma (fizz)
+          const bufferSize = ctx.sampleRate * 0.9;
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+          }
+          const whiteNoise = ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(3200, now);
+          filter.Q.setValueAtTime(0.9, now);
+
+          const fizzGain = ctx.createGain();
+          fizzGain.gain.setValueAtTime(0.001, now + 0.04);
+          fizzGain.gain.linearRampToValueAtTime(0.22, now + 0.1);
+          fizzGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+          whiteNoise.connect(filter);
+          filter.connect(fizzGain);
+          fizzGain.connect(ctx.destination);
+          whiteNoise.start(now + 0.04);
+          whiteNoise.stop(now + 0.95);
+
+          // 3. Accordo festoso scintillante (Do maggiore 9 arpeggiato)
+          const notes = [523.25, 659.25, 783.99, 1046.50, 1174.66];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            const start = now + 0.14 + i * 0.07;
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+
+            g.gain.setValueAtTime(0.001, start);
+            g.gain.linearRampToValueAtTime(0.11, start + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, start + 1.35);
+
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 1.4);
+          });
+        } catch (e) {}
+      }
+
+      audioToggleBtn.addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        audioToggleBtn.textContent = audioEnabled ? '🔊' : '🔇';
+        if (audioEnabled) ensureAudioCtx();
+      });
+
+      /* =========================================
+         4. CANVAS: STELLE, BOKEH, FUOCHI E CORIANDOLI
+         ========================================= */
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const stars = [];
+      const tapParticles = [];
+      const fireworks = [];
+      const confetti = [];
+      let celebrationActive = false;
+      let fireworkTimer = 0;
+
+      function resizeCanvas() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(75, Math.floor((W * H) / 9000));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: Math.random() * 2.2 + 0.6,
+            alpha: Math.random() * 0.7 + 0.2,
+            speed: Math.random() * 0.015 + 0.005,
+            phase: Math.random() * Math.PI * 2,
+            isBokeh: Math.random() < 0.18
+          });
+        }
+      }
+
+      function spawnTapSparkles(x, y) {
+        const colors = ['#fff4cc', '#f5d376', '#e6be6a', '#ffffff'];
+        for (let i = 0; i < 10; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 3.8 + 1.2;
+          tapParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            r: Math.random() * 3.2 + 1.4,
+            alpha: 1,
+            decay: Math.random() * 0.03 + 0.02,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function spawnFireworkBurst(x, y) {
+        const palettes = [
+          ['#fff4cc', '#f5d376', '#d4a13e'],
+          ['#ffffff', '#ffd166', '#ff9f1c'],
+          ['#ffe5ec', '#ffb3c6', '#f5d376']
+        ];
+        const palette = palettes[Math.floor(Math.random() * palettes.length)];
+        const count = 42;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+          const speed = Math.random() * 5.2 + 1.8;
+          fireworks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: Math.random() * 2.6 + 1.2,
+            alpha: 1,
+            decay: Math.random() * 0.015 + 0.012,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+      }
+
+      function spawnConfettiWave(amount) {
+        const colors = ['#f5d376', '#fff3c4', '#d4a13e', '#ffffff', '#e09f3e'];
+        for (let i = 0; i < amount; i++) {
+          confetti.push({
+            x: Math.random() * W,
+            y: -20 - Math.random() * H * 0.4,
+            w: Math.random() * 8 + 5,
+            h: Math.random() * 5 + 3,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: Math.random() * 2.5 + 1.8,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.16,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+      }
+
+      function animateCanvas(timestamp) {
+        ctx.clearRect(0, 0, W, H);
+
+        // 1. Stelle e bokeh dorati di sfondo
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.45 + 0.55 * Math.sin(timestamp * s.speed * 0.1 + s.phase);
+          ctx.beginPath();
+          if (s.isBokeh) {
+            ctx.arc(s.x, s.y, s.r * 5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(230, 190, 106, ${s.alpha * twinkle * 0.14})`;
+          } else {
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 243, 196, ${s.alpha * twinkle})`;
+          }
+          ctx.fill();
+        }
+
+        // 2. Bollicine / scintille al tocco
+        for (let i = tapParticles.length - 1; i >= 0; i--) {
+          const p = tapParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            tapParticles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3. Fuochi d'artificio (durante il finale)
+        if (celebrationActive) {
+          fireworkTimer++;
+          if (fireworkTimer % 38 === 0) {
+            const fx = W * (0.18 + Math.random() * 0.64);
+            const fy = H * (0.12 + Math.random() * 0.36);
+            spawnFireworkBurst(fx, fy);
+          }
+        }
+
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const f = fireworks[i];
+          f.x += f.vx;
+          f.y += f.vy;
+          f.vx *= 0.975;
+          f.vy = f.vy * 0.975 + 0.05;
+          f.alpha -= f.decay;
+          if (f.alpha <= 0) {
+            fireworks.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 4. Coriandoli dorati
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx + Math.sin(timestamp * 0.003 + i) * 0.4;
+          c.y += c.vy;
+          c.rot += c.vRot;
+
+          if (c.y > H + 20) {
+            if (celebrationActive) {
+              c.y = -15;
+              c.x = Math.random() * W;
+            } else {
+              confetti.splice(i, 1);
+              continue;
+            }
+          }
+
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animateCanvas);
+      }
+
+      /* =========================================
+         5. LOGICA DEL GIOCO "STAPPA LO SPUMANTE"
+         ========================================= */
+      let pressure = 0;
+      let isPopped = false;
+      let shakeIntensity = 0;
+      let lastTapTime = 0;
+
+      const tapStage = document.getElementById('tap-stage');
+      const bottleContainer = document.getElementById('bottle-container');
+      const bottleGlow = document.getElementById('bottle-glow');
+      const corkGroup = document.getElementById('cork-group');
+      const foamSpray = document.getElementById('foam-spray');
+      const tapHint = document.getElementById('tap-hint');
+      const meterFill = document.getElementById('meter-fill');
+      const meterPercent = document.getElementById('meter-percent');
+      const meterStatus = document.getElementById('meter-status');
+      const gameWrapper = document.getElementById('game-wrapper');
+      const finaleOverlay = document.getElementById('finale-overlay');
+
+      function updateMeterUI() {
+        const rounded = Math.min(100, Math.round(pressure));
+        meterFill.style.width = `${rounded}%`;
+        meterPercent.textContent = `${rounded}%`;
+
+        // Alone luminoso cresce con la pressione
+        const glowScale = 1 + (pressure / 100) * 0.55;
+        bottleGlow.style.transform = `scale(${glowScale})`;
+
+        if (isPopped) {
+          meterStatus.textContent = 'CIN CIN! 🥂';
+        } else if (pressure < 20) {
+          meterStatus.textContent = 'Tocca veloce per agitare!';
+        } else if (pressure < 50) {
+          meterStatus.textContent = 'Sento le bollicine...';
+        } else if (pressure < 80) {
+          meterStatus.textContent = 'Ci siamo quasi!';
+        } else {
+          meterStatus.textContent = 'STA PER ESPLODERE! 🔥';
+        }
+      }
+
+      // Loop fisica vibrazione e calo graduale pressione
+      function gameTick() {
+        const now = performance.now();
+
+        if (!isPopped) {
+          // Calo graduale se l'utente smette di toccare per più di 350ms
+          if (pressure > 0 && now - lastTapTime > 350) {
+            pressure = Math.max(0, pressure - 0.35);
+            updateMeterUI();
+          }
+
+          // Vibrazione della bottiglia proporzionale alla pressione e ai tap
+          if (shakeIntensity > 0.1 || pressure > 15) {
+            const baseShake = (pressure / 100) * 4.5 + shakeIntensity;
+            const dx = (Math.random() - 0.5) * baseShake * 2;
+            const dy = (Math.random() - 0.5) * baseShake * 1.2;
+            const rot = (Math.random() - 0.5) * baseShake * 1.1;
+            bottleContainer.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg)`;
+            shakeIntensity *= 0.85;
+          } else {
+            bottleContainer.style.transform = 'translate(0px, 0px) rotate(0deg)';
+          }
+        }
+
+        requestAnimationFrame(gameTick);
+      }
+
+      function triggerPop() {
+        isPopped = true;
+        pressure = 100;
+        updateMeterUI();
+
+        bottleContainer.style.transform = 'translate(0px, 8px) scale(0.96)';
+        setTimeout(() => {
+          bottleContainer.style.transform = 'translate(0px, 0px) scale(1)';
+        }, 120);
+
+        // Animazione tappo e schiuma
+        corkGroup.classList.add('popped');
+        foamSpray.classList.add('active');
+        tapHint.classList.add('hidden');
+
+        // Vibrazione aptica di festa
+        if (navigator.vibrate) {
+          try { navigator.vibrate([40, 30, 120]); } catch (e) {}
+        }
+
+        // Audio festoso
+        playPopAndFanfare();
+
+        // Spettacolo di fuochi d'artificio e coriandoli
+        celebrationActive = true;
+        spawnFireworkBurst(W * 0.5, H * 0.25);
+        setTimeout(() => spawnFireworkBurst(W * 0.25, H * 0.32), 260);
+        setTimeout(() => spawnFireworkBurst(W * 0.75, H * 0.30), 480);
+        spawnConfettiWave(75);
+
+        // Estrae buon auspicio casuale e mostra la card finale
+        pickRandomFortune();
+        setTimeout(() => {
+          gameWrapper.classList.add('faded');
+          finaleOverlay.classList.add('visible');
+          finaleOverlay.setAttribute('aria-hidden', 'false');
+        }, 950);
+      }
+
+      function handleTap(clientX, clientY) {
+        if (isPopped) return;
+
+        lastTapTime = performance.now();
+        tapHint.classList.add('hidden');
+
+        // Circa 13-14 tap rapidi per arrivare al 100%
+        pressure = Math.min(100, pressure + 7.6);
+        shakeIntensity = 6.5;
+
+        updateMeterUI();
+        spawnTapSparkles(clientX, clientY);
+        playTapSound(pressure / 100);
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(14); } catch (e) {}
+        }
+
+        if (pressure >= 100) {
+          triggerPop();
+        }
+      }
+
+      // Gestione unificata mouse + touch (evita doppio evento su mobile)
+      let lastTouchEnd = 0;
+      tapStage.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        lastTouchEnd = Date.now();
+        const touch = e.touches[0];
+        handleTap(touch.clientX, touch.clientY);
+      }, { passive: false });
+
+      tapStage.addEventListener('mousedown', (e) => {
+        if (Date.now() - lastTouchEnd < 400) return;
+        handleTap(e.clientX, e.clientY);
+      });
+
+      /* =========================================
+         6. RIGIOCA ("STAPPA ANCORA")
+         ========================================= */
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        isPopped = false;
+        celebrationActive = false;
+        pressure = 0;
+        shakeIntensity = 0;
+
+        corkGroup.classList.remove('popped');
+        foamSpray.classList.remove('active');
+        tapHint.classList.remove('hidden');
+        gameWrapper.classList.remove('faded');
+        finaleOverlay.classList.remove('visible');
+        finaleOverlay.setAttribute('aria-hidden', 'true');
+        updateMeterUI();
+      });
+
+      /* =========================================
+         7. MODALE CONDIVISIONE E LINK PERSONALIZZATO
+         ========================================= */
+      const shareModal = document.getElementById('share-modal');
+      const btnShareOpen = document.getElementById('btn-share-open');
+      const modalClose = document.getElementById('modal-close');
+      const inputNome = document.getElementById('input-nome');
+      const inputDa = document.getElementById('input-da');
+      const linkPreview = document.getElementById('link-preview');
+      const btnWhatsapp = document.getElementById('btn-whatsapp');
+      const btnCopy = document.getElementById('btn-copy');
+      const copyFeedback = document.getElementById('copy-feedback');
+
+      // Precompila il campo "da" con il parametro URL o con "Famiglia Botteghi"
+      inputDa.value = rawDa || defaultSender;
+
+      function buildShareUrl() {
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareParams = new URLSearchParams();
+        const nomeVal = inputNome.value.trim();
+        const daVal = inputDa.value.trim();
+
+        if (nomeVal) shareParams.set('nome', nomeVal);
+        if (daVal && daVal !== defaultSender) shareParams.set('da', daVal);
+
+        const queryStr = shareParams.toString();
+        return queryStr ? `${baseUrl}?${queryStr}` : baseUrl;
+      }
+
+      function updateLinkPreview() {
+        const urlToShare = buildShareUrl();
+        linkPreview.value = urlToShare;
+        copyFeedback.textContent = '';
+
+        // Aggiorna dinamicamente il vero link <a href="https://wa.me/...">
+        const nomeVal = inputNome.value.trim();
+        const greeting = nomeVal
+          ? `Ciao ${nomeVal}! 🍾 Abbiamo preparato un piccolo brindisi interattivo per il 2027, aprilo qui:`
+          : `🍾 Abbiamo preparato un piccolo brindisi interattivo per il 2027, aprilo qui:`;
+        btnWhatsapp.href = `https://wa.me/?text=${encodeURIComponent(`${greeting} ${urlToShare}`)}`;
+      }
+
+      btnShareOpen.addEventListener('click', () => {
+        updateLinkPreview();
+        shareModal.classList.add('open');
+        shareModal.setAttribute('aria-hidden', 'false');
+      });
+
+      function closeModal() {
+        shareModal.classList.remove('open');
+        shareModal.setAttribute('aria-hidden', 'true');
+      }
+
+      modalClose.addEventListener('click', closeModal);
+      shareModal.addEventListener('click', (e) => {
+        if (e.target === shareModal) closeModal();
+      });
+
+      inputNome.addEventListener('input', updateLinkPreview);
+      inputDa.addEventListener('input', updateLinkPreview);
+
+      linkPreview.addEventListener('click', () => {
+        linkPreview.select();
+      });
+
+      // Fallback sicuro per la copia negli appunti
+      function fallbackCopyText(text) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        tempInput.setSelectionRange(0, text.length);
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(tempInput);
+        return copied;
+      }
+
+      // Copia negli appunti con Clipboard API + fallback execCommand
+      btnCopy.addEventListener('click', () => {
+        const urlToCopy = buildShareUrl();
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(urlToCopy).then(() => {
+            copyFeedback.textContent = 'Link copiato! ✓';
+          }).catch(() => {
+            copyFeedback.textContent = fallbackCopyText(urlToCopy)
+              ? 'Link copiato! ✓'
+              : 'Tocca il link qui sopra per copiarlo.';
+          });
+        } else {
+          copyFeedback.textContent = fallbackCopyText(urlToCopy)
+            ? 'Link copiato! ✓'
+            : 'Tocca il link qui sopra per copiarlo.';
+        }
+      });
+
+      /* =========================================
+         8. AVVIO AL CARICAMENTO DELLA PAGINA
+         ========================================= */
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        initStars();
+      });
+
+      window.onload = function () {
+        resizeCanvas();
+        initStars();
+        updateMeterUI();
+        requestAnimationFrame(animateCanvas);
+        requestAnimationFrame(gameTick);
+      };
+    })();
+  </script>
+</body>
+</html>
